@@ -3,6 +3,7 @@ import { SONGS } from '../songs.js';
 import { createFallingGame } from '../falling.js';
 import { addStars } from '../progress.js';
 import { buildLayout } from '../keyboard-model.js';
+import { playSong } from '../playback.js';
 import { el, mountView, wireNav, goButton } from './dom.js';
 
 const SONG_STARS = 5;
@@ -21,8 +22,33 @@ export default function caen(ctx) {
   const lane = el('div', { class: 'lane', 'aria-hidden': 'true' });
   const progress = el('div', { class: 'progress', 'data-role': 'progress' });
   const feedback = el('div', { class: 'feedback', 'data-role': 'feedback', 'aria-live': 'polite' });
-  view.append(goButton('Canciones', 'canciones', 'btn ghost back'), el('h1', { class: 'title' }, song.title), lane, feedback, progress);
+  const listen = el('button', { type: 'button', class: 'btn ghost', 'data-role': 'listen' }, 'Escuchar');
+  view.append(goButton('Canciones', 'canciones', 'btn ghost back'), el('h1', { class: 'title' }, song.title), listen, lane, feedback, progress);
   wireNav(view, ctx);
+
+  // Escuchar: el piano toca la canción solo (por la salida MIDI).
+  let player = null;
+  function stopListening() {
+    player?.stop();
+    player = null;
+    listen.textContent = 'Escuchar';
+  }
+  listen.addEventListener('click', () => {
+    if (player) {
+      stopListening();
+      return;
+    }
+    feedback.textContent = '';
+    listen.textContent = 'Detener';
+    player = playSong(song.notes, {
+      send: (on, channel, note, velocity) => ctx.midi.sendNote(on, channel, note, velocity),
+      onDone: stopListening,
+      onUnavailable() {
+        stopListening();
+        feedback.textContent = 'Conecta el piano para escuchar';
+      },
+    });
+  });
 
   function show() {
     const { index, total } = game.progress();
@@ -55,6 +81,7 @@ export default function caen(ctx) {
   show();
   return {
     destroy() {
+      stopListening();
       offPress();
       offRelease();
       ctx.piano.clearMarks();
