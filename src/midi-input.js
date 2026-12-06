@@ -29,10 +29,19 @@ export async function connectMidi({
     return noop;
   }
 
+  // Notas que ya suenan: algunos teclados mandan la misma nota por dos canales (capa de timbre).
+  const down = new Set();
+
   function handleMessage(event) {
     const msg = parseMidiMessage(event.data);
     if (!msg) return;
     if (msg.note < FIRST_MIDI || msg.note > LAST_MIDI) return;
+    if (msg.type === 'noteon') {
+      if (down.has(msg.note)) return;
+      down.add(msg.note);
+    } else {
+      down.delete(msg.note);
+    }
     onNote({
       type: msg.type,
       channel: msg.channel,
@@ -44,6 +53,7 @@ export async function connectMidi({
 
   function refresh() {
     const inputs = [...access.inputs.values()];
+    if (inputs.length === 0) down.clear();
     // Reasignar (no sumar) para no duplicar suscripciones.
     for (const input of inputs) input.onmidimessage = handleMessage;
     if (inputs.length === 0) onStatus({ state: 'no-device' });

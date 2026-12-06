@@ -1,88 +1,112 @@
 import { createPianoView } from './piano-view.js';
 import { connectMidi } from './midi-input.js';
-import { keyForMidi } from './keyboard-model.js';
-import { summarizeLatency } from './latency.js';
+import { createStore } from './store.js';
+import { createInput } from './input.js';
+import { createRouter } from './router.js';
+import { applyTheme } from './theme.js';
+import { attachHold } from './hold.js';
+import { addMinutes, shouldShowRest } from './progress.js';
 import { statusText } from './status-text.js';
+import { screens, ACTIVITIES } from './screens/index.js';
 
-const MAX_LOG = 20;
-const MAX_SAMPLES = 200;
+const $ = (id) => document.getElementById(id);
 
-const statusEl = document.getElementById('status');
-const statusLabel = document.getElementById('status-label');
-const logEl = document.getElementById('log');
+const store = createStore();
+applyTheme(store.get().theme);
+const input = createInput();
 
-const samples = [];
+// --- Piano en pantalla: sus teclas emiten lo mismo que el piano real ---
 const pressedByPointer = new Set();
-
-function addLog(text, simulated) {
-  const li = document.createElement('li');
-  li.textContent = text;
-  if (simulated) li.classList.add('sim');
-  logEl.prepend(li);
-  while (logEl.children.length > MAX_LOG) logEl.lastElementChild.remove();
-}
-
-function renderLatency() {
-  const s = summarizeLatency(samples);
-  document.getElementById('lat-count').textContent = String(s.count);
-  document.getElementById('lat-avg').textContent = `${s.avgMs.toFixed(1)} ms`;
-  document.getElementById('lat-p95').textContent = `${s.p95Ms.toFixed(1)} ms`;
-  document.getElementById('lat-max').textContent = `${s.maxMs.toFixed(1)} ms`;
-}
-
-// Teclas de la pantalla: siguen funcionando aunque no haya MIDI (se marcan "simulado").
-const piano = createPianoView(document.getElementById('piano'), {
+const piano = createPianoView($('piano'), {
   onKeyPress(midi) {
     pressedByPointer.add(midi);
     piano.setKeyDown(midi, true);
-    addLog(`${keyForMidi(midi).name} · noteon · simulado`, true);
+    input.press(midi, 'screen');
   },
   onKeyRelease(midi) {
     if (!pressedByPointer.delete(midi)) return;
     piano.setKeyDown(midi, false);
-    addLog(`${keyForMidi(midi).name} · noteoff · simulado`, true);
+    input.release(midi, 'screen');
   },
 });
 
-function onNote({ type, note, latencyMs }) {
-  piano.setKeyDown(note, type === 'noteon');
-  samples.push(latencyMs);
-  if (samples.length > MAX_SAMPLES) samples.shift();
-  addLog(`${keyForMidi(note).name} · ${type} · ${latencyMs.toFixed(1)} ms`, false);
-  renderLatency();
+// --- MIDI ---
+const rawListeners = new Set();
+const midi = {
+  state: 'no-device',
+  deviceName: undefined,
+  subscribeRaw(fn) {
+    rawListeners.add(fn);
+    return () => rawListeners.delete(fn);
+  },
+  async sendNote(on, channel, note, velocity) {
+    const connection = await midiReady;
+    return connection.sendNote(on, channel, note, velocity);
+  },
+};
+
+function onNote(event) {
+  piano.setKeyDown(event.note, event.type === 'noteon');
+  if (event.type === 'noteon') input.press(event.note, 'midi');
+  else input.release(event.note, 'midi');
+  for (const fn of [...rawListeners]) fn(event);
 }
 
 function onStatus(s) {
+  const before = midi.state;
+  midi.state = s.state;
+  midi.deviceName = s.deviceName;
   const { label, tone } = statusText(s);
-  statusLabel.textContent = label;
-  statusEl.className = `chip ${tone}`;
+  $('status-label').textContent = label;
+  $('status').className = `chip ${tone}`;
   // Si se pierde el piano no puede quedar ninguna tecla marcada.
   if (s.state === 'no-device') piano.releaseAll();
+  const here = router.current();
+  if (s.state === 'connected' && here === 'conectar') router.go('inicio');
+  else if (here === 'conectar') router.go('conectar'); // refresca el texto del estado
+  if (before === 'connected' && s.state === 'no-device' && ACTIVITIES.has(here)) router.go('desconectado', { from: here, fromParams: router.params() });
 }
 
-const midiReady = connectMidi({ onNote, onStatus });
+let midiReady;
 
-// --- Luces (experimental): manda notas al piano para ver si enciende la tecla ---
-const channelSelect = document.getElementById('light-channel');
-for (let ch = 1; ch <= 16; ch++) channelSelect.add(new Option(String(ch), String(ch)));
-const noteInput = document.getElementById('light-note');
-const lightResult = document.getElementById('light-result');
+// --- Pantallas ---
+const router = createRouter($('screen'), screens, {
+  store,
+  input,
+  piano,
+  midi,
+  showPiano(visible) {
+    $('piano-wrap').hidden = !visible;
+  },
+});
 
-async function sendLight(on) {
-  const note = Number(noteInput.value);
-  if (!Number.isInteger(note) || note < 36 || note > 96) {
-    lightResult.textContent = 'La nota debe ser un número entero de 36 a 96';
-    return;
-  }
-  const midi = await midiReady;
-  const sent = midi.sendNote(on, Number(channelSelect.value), note, on ? 100 : 0);
-  lightResult.textContent = sent
-    ? 'Enviado. ¿Se encendió la luz de la tecla en el piano?'
-    : 'No hay salida MIDI; revisa el cable';
-}
+const goScreen = router.go;
+router.go = (name, params) => {
+  goScreen(name, params);
+  $('btn-home').hidden = ['conectar', 'inicio'].includes(router.current());
+  $('stars').textContent = `★ ${store.get().stars}`;
+};
 
-document.getElementById('light-on').addEventListener('click', () => sendLight(true));
-document.getElementById('light-off').addEventListener('click', () => sendLight(false));
+$('btn-home').addEventListener('click', () => router.go('inicio'));
+$('btn-theme').addEventListener('click', () => {
+  const next = store.get().theme === 'dark' ? 'light' : 'dark';
+  store.set({ theme: next });
+  applyTheme(next);
+});
+// Zona de padres: mantener presionado el engranaje 2 s.
+attachHold($('btn-gear'), 2000, () => router.go('padres'));
+
+// --- Tiempo de uso: aviso suave una vez al día, nunca bloquea ---
+setInterval(() => {
+  const here = router.current();
+  if (document.hidden || !ACTIVITIES.has(here)) return;
+  const { overSuggestion } = addMinutes(store, 1);
+  if (shouldShowRest(store, overSuggestion)) router.go('descanso', { from: here, fromParams: router.params() });
+}, 60_000);
+
+// onStatus usa router: conectar el MIDI solo cuando el router ya existe.
+midiReady = connectMidi({ onNote, onStatus });
+router.go('conectar');
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {

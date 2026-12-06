@@ -1,5 +1,5 @@
 // Sube la versión de CACHE_NAME cada vez que cambie un archivo.
-const CACHE_NAME = 'piano-fase0-v1';
+const CACHE_NAME = 'piano-fase1-v2';
 
 const APP_FILES = [
   './',
@@ -13,6 +13,32 @@ const APP_FILES = [
   'src/keyboard-model.js',
   'src/latency.js',
   'src/status-text.js',
+  'src/input.js',
+  'src/router.js',
+  'src/theme.js',
+  'src/store.js',
+  'src/hold.js',
+  'src/math.js',
+  'src/round.js',
+  'src/songs.js',
+  'src/falling.js',
+  'src/fingering.js',
+  'src/progress.js',
+  'src/screens/index.js',
+  'src/screens/dom.js',
+  'src/screens/conectar.js',
+  'src/screens/inicio.js',
+  'src/screens/busca.js',
+  'src/screens/canciones.js',
+  'src/screens/caen.js',
+  'src/screens/suma.js',
+  'src/screens/premio.js',
+  'src/screens/descanso.js',
+  'src/screens/mapa.js',
+  'src/screens/padres.js',
+  'src/screens/dedos.js',
+  'src/screens/desconectado.js',
+  'src/screens/prueba.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -31,7 +57,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((n) => n.startsWith('piano-fase0-') && n !== CACHE_NAME).map((n) => caches.delete(n))))
+      .then((names) => Promise.all(names.filter((n) => n.startsWith('piano-fase') && n !== CACHE_NAME).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });

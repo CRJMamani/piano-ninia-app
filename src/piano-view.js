@@ -32,5 +32,22 @@ export function createPianoView(container, { onKeyPress, onKeyRelease } = {}) {
     releaseAll() {
       for (const el of elements.values()) el.classList.remove('down');
     },
+    // Tecla(s) que hay que tocar.
+    setTarget(midis) {
+      for (const el of elements.values()) el.classList.remove('target');
+      for (const midi of midis) elements.get(midi)?.classList.add('target');
+    },
+    // Rótulos sobre las teclas (números de dedo o de respuesta): { midi: texto }.
+    setLabels(labels) {
+      for (const el of elements.values()) delete el.dataset.label;
+      for (const [midi, text] of Object.entries(labels)) {
+        const el = elements.get(Number(midi));
+        if (el) el.dataset.label = text;
+      }
+    },
+    clearMarks() {
+      this.setTarget([]);
+      this.setLabels({});
+    },
   };
 }
