@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piano Niña — Prueba técnica</title>
+  <meta name="theme-color" content="#0E1120">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Prueba del piano</h1>
+    <div id="status" class="chip warn"><span class="dot"></span><span id="status-label">Buscando piano…</span></div>
+  </header>
+
+  <main>
+    <section class="piano-wrap" aria-label="Teclado de 61 teclas">
+      <div id="piano" class="piano"></div>
+    </section>
+
+    <div class="panels">
+      <section class="panel" aria-labelledby="log-title">
+        <h2 id="log-title">Registro</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+
+      <section class="panel" aria-labelledby="lat-title">
+        <h2 id="lat-title">Latencia</h2>
+        <dl class="stats">
+          <div><dt>Muestras</dt><dd id="lat-count">0</dd></div>
+          <div><dt>Promedio</dt><dd id="lat-avg">0.0 ms</dd></div>
+          <div><dt>p95</dt><dd id="lat-p95">0.0 ms</dd></div>
+          <div><dt>Máximo</dt><dd id="lat-max">0.0 ms</dd></div>
+        </dl>
+        <p class="hint">Mide del navegador al código, no incluye USB ni pintado de pantalla. Un valor negativo indica desajuste de relojes. Solo cuenta el piano real.</p>
+      </section>
+    </div>
+
+    <section class="panel lights" aria-labelledby="lights-title">
+      <h2 id="lights-title">Luces (experimental)</h2>
+      <div id="lights-form" class="lights-form">
+        <label>Canal
+          <select id="light-channel"></select>
+        </label>
+        <label>Nota (36 a 96)
+          <input id="light-note" type="number" min="36" max="96" value="60">
+        </label>
+        <button type="button" id="light-on">Encender</button>
+        <button type="button" id="light-off">Apagar</button>
+      </div>
+      <p id="light-result" class="hint" role="status"></p>
+    </section>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
