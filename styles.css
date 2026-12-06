@@ -90,9 +90,11 @@ h1, h2, .brand, .big-note, .big-sum, .big-stars { font-family: Sora, system-ui, 
 .progress { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .feedback { min-height: 28px; font-size: 20px; color: var(--ok); font-weight: 700; }
 
-.lane { position: relative; width: 100%; height: 190px; border: 1px solid var(--line); border-radius: 12px; background: var(--surf); overflow: hidden; }
-.block { position: absolute; height: 30px; min-width: 34px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #0E1120; background: var(--n0); }
-.block.sharp { height: 22px; }
+.lane { position: relative; width: 100%; height: 300px; border: 1px solid var(--line); border-radius: 12px; background: var(--surf); overflow: hidden; }
+.block { position: absolute; min-width: 22px; max-width: 40px; width: 2.6%; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #0E1120; background: var(--n0); }
+.block.gone { opacity: 0; transition: opacity 0.25s; }
+.lane::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--acc); }
+.lane.waiting::after { box-shadow: 0 0 14px var(--acc); }
 .n-0 { background: var(--n0); } .n-1 { background: var(--n1); } .n-2 { background: var(--n2); } .n-3 { background: var(--n3); }
 .n-4 { background: var(--n4); } .n-5 { background: var(--n5); } .n-6 { background: var(--n6); } .n-7 { background: var(--n7); }
 .n-8 { background: var(--n8); } .n-9 { background: var(--n9); } .n-10 { background: var(--n10); } .n-11 { background: var(--n11); }

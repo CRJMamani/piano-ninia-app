@@ -8,15 +8,24 @@ import { el, mountView, wireNav, goButton } from './dom.js';
 
 const SONG_STARS = 5;
 const LAYOUT = new Map(buildLayout().map((key) => [key.midi, key]));
+const PX_PER_BEAT = 60; // alto de un pulso en el carril
+const LOOK_BEATS = 5; // cuántos pulsos hacia arriba se ven (carril de 300 px)
+
+const realScheduler = {
+  now: () => performance.now(),
+  request: (cb) => requestAnimationFrame(cb),
+  cancel: (id) => cancelAnimationFrame(id),
+};
 
 export default function caen(ctx) {
-  const song = SONGS.find((s) => s.id === ctx.params?.songId);
+  const song = (ctx.songs ?? SONGS).find((s) => s.id === ctx.params?.songId);
   if (!song) {
     ctx.router.go('canciones');
     return {};
   }
   ctx.showPiano(true);
   const game = createFallingGame(song);
+  const scheduler = ctx.scheduler ?? realScheduler;
 
   const view = mountView(ctx, 'caen');
   const lane = el('div', { class: 'lane', 'aria-hidden': 'true' });
@@ -41,6 +50,8 @@ export default function caen(ctx) {
     feedback.textContent = '';
     listen.textContent = 'Detener';
     player = playSong(song.notes, {
+      beats: song.beats,
+      bpm: song.bpm,
       send: (on, channel, note, velocity) => ctx.midi.sendNote(on, channel, note, velocity),
       onDone: stopListening,
       onUnavailable() {
@@ -50,22 +61,48 @@ export default function caen(ctx) {
     });
   });
 
-  function show() {
+  // Un elemento por nota; se crea al entrar en el carril y baja con el reloj del juego.
+  const blocks = new Map();
+  function render() {
     const { index, total } = game.progress();
     progress.textContent = `${index}/${total}`;
-    const upcoming = game.upcoming();
-    lane.replaceChildren(
-      ...upcoming.map((midi, i) => {
-        const key = LAYOUT.get(midi);
-        return el(
+    const items = game.visible(LOOK_BEATS);
+    const wanted = new Set(items.map((item) => item.index));
+    for (const item of items) {
+      let block = blocks.get(item.index);
+      if (!block) {
+        const key = LAYOUT.get(item.note);
+        block = el(
           'div',
-          { class: `block n-${midi % 12}${key.isBlack ? ' sharp' : ''}`, style: `left:${key.leftPct + key.widthPct / 2}%;transform:translateX(-50%);bottom:${i * 18}%`, 'data-midi': midi },
+          { class: `block n-${item.note % 12}`, style: `left:${key.leftPct + key.widthPct / 2}%;transform:translateX(-50%)`, 'data-midi': item.note },
           key.name,
         );
-      }),
-    );
-    ctx.piano.setTarget(upcoming.slice(0, 1));
+        blocks.set(item.index, block);
+        lane.append(block);
+      }
+      block.style.bottom = `${item.offset * PX_PER_BEAT}px`;
+      block.style.height = `${Math.max(26, item.beats * PX_PER_BEAT - 8)}px`;
+    }
+    for (const [i, block] of blocks) {
+      if (wanted.has(i)) continue;
+      blocks.delete(i);
+      block.classList.add('gone');
+      setTimeout(() => block.remove(), 300);
+    }
+    ctx.piano.setTarget(items.slice(0, 1).map((item) => item.note));
+    lane.classList.toggle('waiting', game.waiting());
   }
+
+  // Animación continua al compás de la canción.
+  let last = scheduler.now();
+  let frameId = null;
+  function frame(now) {
+    game.advance(now - last);
+    last = now;
+    render();
+    frameId = scheduler.request(frame);
+  }
+  const show = render;
 
   const offPress = ctx.input.onPress((midi) => {
     const result = game.press(midi);
@@ -78,10 +115,12 @@ export default function caen(ctx) {
   });
   const offRelease = ctx.input.onRelease((midi) => game.release(midi));
 
-  show();
+  render();
+  frameId = scheduler.request(frame);
   return {
     destroy() {
       stopListening();
+      if (frameId !== null) scheduler.cancel(frameId);
       offPress();
       offRelease();
       ctx.piano.clearMarks();
