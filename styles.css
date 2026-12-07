@@ -201,3 +201,7 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
 .remove-song { position: absolute; top: 6px; right: 6px; min-height: 36px; min-width: 36px; padding: 0; }
 .import { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .import[hidden], .import input[hidden] { display: none; }
+
+.parts { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; text-align: left; max-width: 640px; padding: 16px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line); }
+.part { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.part input { width: 22px; height: 22px; }

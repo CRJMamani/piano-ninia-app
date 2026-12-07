@@ -1,5 +1,5 @@
 // Sube la versión de CACHE_NAME cada vez que cambie un archivo.
-const CACHE_NAME = 'piano-fase2-v4';
+const CACHE_NAME = 'piano-fase2-v5';
 
 const APP_FILES = [
   './',
@@ -24,6 +24,7 @@ const APP_FILES = [
   'src/songs.js',
   'src/streak.js',
   'src/usersongs.js',
+  'src/songparts.js',
   'src/falling.js',
   'src/fingering.js',
   'src/progress.js',
