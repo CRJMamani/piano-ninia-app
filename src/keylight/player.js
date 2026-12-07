@@ -13,8 +13,12 @@
 //                       minus the audio output latency. Falling notes, key lights,
 //                       wait gating and scoring all use this one so they agree
 //                       with the sound.
-import { createScore, judgeHit, markHit, markWrong, tickMisses, summarize, resetExpected, carryOver, WINDOWS } from './scoring.js'
+import { createScore, judgeHit, markHit, markWrong, tickMisses, summarize, resetExpected, carryOver, breakHit, WINDOWS } from './scoring.js'
 import { noteGroups } from './songloader.js'
+
+// Piano Niña: desde esta duración (en pulsos) hay que mantener la tecla hasta que termina la nota.
+export const HOLD_MIN_BEATS = 1.5
+export const HOLD_TOLERANCE_BEATS = 0.3
 
 export const WINDOW_KEYS = 24      // a longer keyboard sets player.windowKeys
 
@@ -61,6 +65,7 @@ export class Player {
     this._groupIndex = 0
     this._parts = null          // window parts of the song, see windowAt()
     this._waitSince = 0         // when the current wait began (wait mode hints)
+    this._holds = new Map()     // pitch -> long note that has to stay down
   }
 
   // ---------- loading ----------
@@ -128,6 +133,7 @@ export class Player {
   }
 
   _reindex() {
+    this._holds.clear()
     this.speedNotes = this.filteredNotes()
     this._groups = noteGroups(this.playableNotes())
     this._groupIndex = this._firstGroupAtOrAfter(this.position)
@@ -209,6 +215,7 @@ export class Player {
     // Leaving a wait keeps the playhead on the waiting group, so the next play()
     // waits for it again instead of skipping it.
     if (!this.waiting) this.position = this.currentPosition()
+    this._holds.clear()
     this.playing = false
     this.waiting = false
     this.needPitches.clear()
@@ -255,6 +262,7 @@ export class Player {
         else if (e.state === 'pending') e.state = 'skipped'
       }
     }
+    this._holds.clear()
     this.position = clamped
     this.waiting = false
     this.needPitches.clear()
@@ -444,7 +452,7 @@ export class Player {
       this.needPitches.delete(pitch)
       const note = this._waitGroup && this._waitGroup.notes.find((n) => n.pitch === pitch)
       const res = note ? markHit(this.score, note, this.now() - this._waitSince) : null
-      if (res) this.onJudgement(res)
+      if (res) { this._startHold(res); this.onJudgement(res) }
       if (this.needPitches.size === 0) this._resumeFromWait()
       return res || { kind: 'waitHit', pitch }
     }
@@ -465,10 +473,43 @@ export class Player {
       // early press on the first note is judged 'early', not ignored
       const t = this._anchorPos + (this.now() - this.outputLatency() - this._anchorAt) * this.rate
       const res = judgeHit(this.score, pitch, t)
-      if (res) { this.onJudgement(res); return res }
+      if (res) { this._startHold(res); this.onJudgement(res); return res }
     }
     this.onJudgement({ kind: 'free', pitch })
     return { kind: 'free', pitch }
+  }
+
+  // ---------- long notes (Piano Niña) ----------
+  _isLong(note) {
+    return note.dur * (this.song.tempo / 60) >= HOLD_MIN_BEATS - 1e-6
+  }
+
+  _startHold(res) {
+    if (res.note && this._isLong(res.note)) this._holds.set(res.note.pitch, res.note)
+  }
+
+  // The key came up. Returns { kind: 'broken', pitch } if a long note was let go too early.
+  noteOff(pitch) {
+    const note = this._holds.get(pitch)
+    if (!note) return null
+    this._holds.delete(pitch)
+    const tolerance = HOLD_TOLERANCE_BEATS * (60 / this.song.tempo)
+    if (this.currentPosition() >= note.start + note.dur - tolerance) return null
+    const practise = this.mode === 'PRACTISE' && this.advancement !== 'continuous'
+    if (!breakHit(this.score, note, !practise)) return null
+    const result = { kind: 'broken', pitch }
+    if (practise) {
+      // sin castigo: la canción vuelve a esperar esa nota
+      const group = this._groups.find((g) => g.notes.includes(note))
+      if (group) {
+        this._groupIndex = this._groups.indexOf(group)
+        this._enterWait(group, group.notes.filter((n) => !this._isHit(n)))
+      }
+    } else {
+      this.onJudgement({ kind: 'missed', pitch, hand: note.hand })
+    }
+    this.onJudgement(result)
+    return result
   }
 
   _finish() {

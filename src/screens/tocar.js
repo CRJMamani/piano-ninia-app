@@ -142,10 +142,12 @@ export default function tocar(ctx) {
   function onJudgement(res) {
     if (!res) return;
     const now = performance.now();
-    if (res.kind === 'missed') feedback.set(res.pitch, { kind: 'missed', until: now + 420 });
+    if (res.kind === 'broken') hint.textContent = 'Mantén la tecla presionada hasta que termine la nota';
+    else if (res.kind === 'missed') feedback.set(res.pitch, { kind: 'missed', until: now + 420 });
     else if (TIMED.has(res.kind)) feedback.set(res.pitch, { kind: res.kind, until: now + 220 });
     else if (res.kind === 'cold') feedback.set(res.pitch, { kind: 'perfect', until: now + 220 });
     else if (res.kind === 'hinted') feedback.set(res.pitch, { kind: 'good', until: now + 220 });
+    if (TIMED.has(res.kind) || res.kind === 'cold' || res.kind === 'hinted') hint.textContent = '';
   }
   function onFinish(summary) {
     if (watching) {
@@ -242,7 +244,10 @@ export default function tocar(ctx) {
     held.add(midi);
     if (!watching) player.noteOn(midi);
   });
-  const offRelease = ctx.input.onRelease((midi) => held.delete(midi));
+  const offRelease = ctx.input.onRelease((midi) => {
+    held.delete(midi);
+    if (!watching) player.noteOff(midi); // una nota larga se mantiene hasta que termina
+  });
 
   // ---------- fotograma ----------
   const draw = ctx.draw ?? drawScene;

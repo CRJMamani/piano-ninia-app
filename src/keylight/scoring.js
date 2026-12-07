@@ -47,7 +47,7 @@ export function judgeHit(score, pitch, t) {
   score.streak++
   score.longestStreak = Math.max(score.longestStreak, score.streak)
   if (best.hand === 'left') score.hands.left.hit++; else score.hands.right.hit++
-  return { kind, hand: best.hand, dt: bestDt }
+  return { kind, hand: best.hand, dt: bestDt, note: best.note }
 }
 
 // Wait-mode hit: the player found the right key while the song waited, so timing
@@ -67,7 +67,7 @@ export function markHit(score, note, waited = 0) {
   score.streak = kind === 'cold' ? score.streak + 1 : 0
   score.longestStreak = Math.max(score.longestStreak, score.streak)
   score.hands[e.hand === 'left' ? 'left' : 'right'].hit++
-  return { kind, pitch: e.pitch, hand: e.hand, dt: 0 }
+  return { kind, pitch: e.pitch, hand: e.hand, dt: 0, note: e.note }
 }
 
 // A key the waiting group does not contain: counted per press, and every note of
@@ -128,6 +128,22 @@ export function resetExpected(score, e) {
   e.state = 'pending'
   e.kind = null
   e.wrong = 0
+}
+
+// Piano Niña: a long note let go too early. Takes its hit out of the totals; with `miss` it
+// counts as missed (timed play), without it goes back to pending (wait mode asks again).
+export function breakHit(score, note, miss) {
+  const e = score.expected.find((x) => x.note === note && x.state === 'hit')
+  if (!e) return false
+  resetExpected(score, e)
+  if (miss) {
+    e.state = 'missed'
+    e.kind = 'missed'
+    score.missed++
+    score.streak = 0
+    score.hands[e.hand === 'left' ? 'left' : 'right'].miss++
+  }
+  return true
 }
 
 // mode: the mode the run was played in. PRACTISE rates the share right first
