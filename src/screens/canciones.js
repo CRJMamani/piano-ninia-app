@@ -15,7 +15,7 @@ export default function canciones(ctx) {
   );
   view.addEventListener('click', (event) => {
     const target = event.target.closest?.('[data-song]');
-    if (target) ctx.router.go('caen', { songId: target.dataset.song });
+    if (target) ctx.router.go('tocar', { songId: target.dataset.song });
     if (event.target.closest?.('[data-go]')) ctx.router.go(event.target.closest('[data-go]').dataset.go);
   });
   return {};

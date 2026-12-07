@@ -3,6 +3,7 @@ import inicio from './inicio.js';
 import busca from './busca.js';
 import canciones from './canciones.js';
 import caen from './caen.js';
+import tocar from './tocar.js';
 import suma from './suma.js';
 import premio from './premio.js';
 import descanso from './descanso.js';
@@ -12,7 +13,7 @@ import dedos from './dedos.js';
 import desconectado from './desconectado.js';
 import prueba from './prueba.js';
 
-export const screens = { conectar, inicio, busca, canciones, caen, suma, premio, descanso, mapa, padres, dedos, desconectado, prueba };
+export const screens = { conectar, inicio, busca, canciones, caen, tocar, suma, premio, descanso, mapa, padres, dedos, desconectado, prueba };
 
 // Pantallas donde ella practica (cuentan tiempo y reaccionan a la desconexión del piano).
-export const ACTIVITIES = new Set(['busca', 'caen', 'suma', 'dedos']);
+export const ACTIVITIES = new Set(['busca', 'caen', 'tocar', 'suma', 'dedos']);

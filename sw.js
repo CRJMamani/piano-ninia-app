@@ -1,5 +1,5 @@
 // Sube la versión de CACHE_NAME cada vez que cambie un archivo.
-const CACHE_NAME = 'piano-fase1-v5';
+const CACHE_NAME = 'piano-fase2-v1';
 
 const APP_FILES = [
   './',
@@ -32,6 +32,18 @@ const APP_FILES = [
   'src/screens/busca.js',
   'src/screens/canciones.js',
   'src/screens/caen.js',
+  'src/keylight/adapt.js',
+  'src/keylight/fingering.js',
+  'src/keylight/output.js',
+  'src/keylight/player.js',
+  'src/keylight/scheduler.js',
+  'src/keylight/scoring.js',
+  'src/keylight/smf.js',
+  'src/keylight/songloader.js',
+  'src/keylight/theme.js',
+  'src/keylight/views.js',
+  'src/keylight/musicxml.js',
+  'src/screens/tocar.js',
   'src/screens/suma.js',
   'src/screens/premio.js',
   'src/screens/descanso.js',

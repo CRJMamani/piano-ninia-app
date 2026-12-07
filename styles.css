@@ -168,3 +168,25 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
   from { box-shadow: inset 0 0 0 0 var(--acc); }
   to { box-shadow: inset 0 0 0 20px var(--acc); }
 }
+
+/* ---- Tocar: reproductor 3D adaptado de Keylight (GPL-3.0 o posterior) ---- */
+:root {
+  --kl-stage-top: #1a1f3d; --kl-stage-bottom: #0b0e22; --kl-key-bed: #080a18;
+  --kl-key-white: #f1ede2; --kl-key-white-off: #d6d1c2; --kl-key-black: #12141f; --kl-key-black-scale: #232740;
+  --kl-accent: #f2b544; --kl-accent-hi: #ffd27a; --kl-accent-2: #ffe4b0; --kl-text: #ffffff; --kl-ink: #12122d;
+}
+.screen.tocar { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; padding: 0; }
+.tocar .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tocar .song-title { margin: 0 8px 0 0; font-size: 20px; }
+.tocar .chip { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); color: var(--ink); font: inherit; font-weight: 600; }
+.tocar .chip[aria-pressed='true'] { background: var(--acc); color: var(--on-acc); border-color: transparent; }
+.tocar .segment { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surf); border: 1px solid var(--line); }
+.tocar .segment .chip { min-height: 38px; border: 0; background: transparent; }
+.tocar .segment .chip[aria-pressed='true'] { background: var(--acc); }
+.tocar .octave { display: flex; align-items: center; gap: 6px; }
+.tocar .range { min-width: 74px; text-align: center; font-size: 13px; opacity: 0.8; }
+.tocar .stage { flex: 1; min-height: 280px; width: 100%; border-radius: 16px; background: var(--stage-bottom); touch-action: none; }
+.tocar .bottombar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line); }
+.tocar .play { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--acc); color: var(--on-acc); font-size: 20px; font-weight: 800; }
+.tocar .time { font-variant-numeric: tabular-nums; min-width: 92px; }
+.tocar .scrub { flex: 1; min-height: 32px; accent-color: var(--acc); }

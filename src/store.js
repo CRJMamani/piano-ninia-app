@@ -6,7 +6,7 @@ export const DEFAULT_STATE = {
   theme: 'dark',
   stars: 0,
   stopsDone: [],
-  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15, fallMode: 'wait' },
+  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15, fallMode: 'wait', tocar: { speed: 'wait', labels: 'fingers', view: 'CASCADE', countIn: true } },
   minutesToday: { date: '', minutes: 0 },
   restShownOn: '',
 };
@@ -28,6 +28,11 @@ function sanitize(raw) {
   if ([10, 20, 30].includes(s.max)) out.settings.max = s.max;
   if (Number.isInteger(s.dailyMinutes) && s.dailyMinutes > 0 && s.dailyMinutes <= 240) out.settings.dailyMinutes = s.dailyMinutes;
   if (s.fallMode === 'wait' || s.fallMode === 'flow') out.settings.fallMode = s.fallMode;
+  const t = isPlainObject(s.tocar) ? s.tocar : {};
+  if (['wait', '0.5', '0.75', '1'].includes(t.speed)) out.settings.tocar.speed = t.speed;
+  if (['off', 'names', 'fingers'].includes(t.labels)) out.settings.tocar.labels = t.labels;
+  if (['CASCADE', 'RAINBOW', 'COLORNOTE', 'CLASSIC'].includes(t.view)) out.settings.tocar.view = t.view;
+  if (typeof t.countIn === 'boolean') out.settings.tocar.countIn = t.countIn;
   const m = raw.minutesToday;
   if (isPlainObject(m) && typeof m.date === 'string' && Number.isFinite(m.minutes) && m.minutes >= 0) out.minutesToday = { date: m.date, minutes: m.minutes };
   if (typeof raw.restShownOn === 'string') out.restShownOn = raw.restShownOn;
