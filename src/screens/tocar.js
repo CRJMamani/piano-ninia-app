@@ -1,7 +1,7 @@
 // Tocar: el reproductor de notas que caen en 3D, adaptado de Keylight (GPL-3.0 o posterior).
 // Velocidades: Esperar (la canción se detiene hasta que toca la nota), 0.5x, 0.75x y normal.
 // Escuchar: el piano toca la canción por MIDI. Al terminar da entre 1 y 5 estrellas.
-import { SONGS } from '../songs.js';
+import { allSongs } from '../usersongs.js';
 import { toSong } from '../keylight/adapt.js';
 import { Player } from '../keylight/player.js';
 import { SongScheduler } from '../keylight/scheduler.js';
@@ -25,6 +25,7 @@ const LABEL_ORDER = ['off', 'names', 'fingers'];
 const VIEWS = { CASCADE: 'Cascada', RAINBOW: 'Arcoíris', COLORNOTE: 'Color', CLASSIC: 'Clásica' };
 const VIEW_ORDER = ['CASCADE', 'RAINBOW', 'COLORNOTE', 'CLASSIC'];
 const COUNT_IN_BEATS = 4;
+import { createStreak } from '../streak.js';
 const TIMED = new Set(['perfect', 'good', 'early', 'late']);
 
 const realFrames = {
@@ -37,7 +38,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seco
 const nextIn = (list, value) => list[(list.indexOf(value) + 1) % list.length];
 
 export default function tocar(ctx) {
-  const entry = (ctx.songs ?? SONGS).find((s) => s.id === ctx.params?.songId);
+  const entry = allSongs(ctx).find((s) => s.id === ctx.params?.songId);
   if (!entry) {
     ctx.router.go('canciones');
     return {};
@@ -54,6 +55,8 @@ export default function tocar(ctx) {
   let audio = ctx.audioContext ?? null;
   const getAudio = () => audio ?? (audio = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)());
 
+  const streak = createStreak();
+  let cheerTimer = null;
   const feedback = new Map(); // nota -> { kind, until }
   const held = new Set();
   let watching = false;
@@ -61,7 +64,7 @@ export default function tocar(ctx) {
   let destroyed = false;
   let frameId = null;
 
-  const song = toSong(entry);
+  const song = entry.song ?? toSong(entry);
   const player = new Player({ getCtx: getAudio, onJudgement, onFinish });
   player.load(song);
   player.setView(prefs.view);
@@ -76,6 +79,7 @@ export default function tocar(ctx) {
   // ---------- pantalla ----------
   const view = mountView(ctx, 'tocar');
   const canvas = el('canvas', { class: 'stage', 'aria-label': 'Notas que caen' });
+  const streakBadge = el('div', { class: 'streak', 'data-role': 'streak', 'aria-live': 'polite', hidden: true });
   const hint = el('div', { class: 'feedback', 'data-role': 'feedback', 'aria-live': 'polite' });
   const speedButtons = SPEEDS.map(([value, label]) => el('button', { type: 'button', class: 'chip', 'data-speed': value }, label));
   const listen = el('button', { type: 'button', class: 'chip', 'data-role': 'listen' }, 'Escuchar');
@@ -107,6 +111,7 @@ export default function tocar(ctx) {
       restart,
     ),
     canvas,
+    streakBadge,
     hint,
     el('div', { class: 'bottombar' }, play, time, scrub),
   );
@@ -145,8 +150,27 @@ export default function tocar(ctx) {
     player.restart(false);
     syncControls();
   }
+  function showStreak(message) {
+    clearTimeout(cheerTimer);
+    if (streak.count < 2 && !message) {
+      streakBadge.hidden = true;
+      return;
+    }
+    streakBadge.hidden = false;
+    streakBadge.textContent = '';
+    streakBadge.append(el('strong', {}, `🔥 ${streak.count} seguidas`));
+    if (message) {
+      streakBadge.append(el('span', { class: 'cheer' }, message));
+      cheerTimer = setTimeout(() => showStreak(null), 1800);
+    }
+  }
   function onJudgement(res) {
     if (!res) return;
+    if (TIMED.has(res.kind) || res.kind === 'cold' || res.kind === 'hinted') showStreak(streak.hit().message);
+    else if (res.kind === 'wrong' || res.kind === 'missed' || res.kind === 'broken') {
+      streak.miss();
+      showStreak(null);
+    }
     const now = performance.now();
     if (res.kind === 'broken') hint.textContent = 'Mantén la tecla presionada hasta que termine la nota';
     else if (res.kind === 'missed') feedback.set(res.pitch, { kind: 'missed', until: now + 420 });
@@ -232,6 +256,8 @@ export default function tocar(ctx) {
   restart.addEventListener('click', () => {
     if (watching) stopWatching();
     finished = false;
+    streak.reset();
+    showStreak(null);
     player.restart(false);
   });
   scrub.addEventListener('input', () => player.seek(Number(scrub.value) / 100));

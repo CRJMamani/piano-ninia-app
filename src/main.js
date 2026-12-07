@@ -1,6 +1,7 @@
 import { createPianoView } from './piano-view.js';
 import { connectMidi } from './midi-input.js';
 import { createStore } from './store.js';
+import { createUserSongs } from './usersongs.js';
 import { createInput } from './input.js';
 import { createRouter } from './router.js';
 import { applyTheme } from './theme.js';
@@ -12,6 +13,7 @@ import { screens, ACTIVITIES } from './screens/index.js';
 const $ = (id) => document.getElementById(id);
 
 const store = createStore();
+const userSongs = createUserSongs();
 applyTheme(store.get().theme);
 const input = createInput();
 
@@ -72,6 +74,7 @@ let midiReady;
 // --- Pantallas ---
 const router = createRouter($('screen'), screens, {
   store,
+  userSongs,
   input,
   piano,
   midi,

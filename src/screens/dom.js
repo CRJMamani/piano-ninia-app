@@ -6,7 +6,7 @@ export function el(tag, attrs = {}, ...children) {
     if (key === 'class') node.className = value;
     else node.setAttribute(key, value === true ? '' : value);
   }
-  for (const child of children.flat()) node.append(child);
+  for (const child of children.flat()) if (child != null && child !== false) node.append(child);
   return node;
 }
 
