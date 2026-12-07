@@ -11,9 +11,9 @@ import { DEFAULT_STATE } from '../store.js';
 import { addStars } from '../progress.js';
 import { el, mountView, wireNav, goButton } from './dom.js';
 
-const KEYS = 24; // teclas que se ven (dos octavas); los botones de octava mueven la ventana
+const ALL_KEYS = 61; // todo el Casio: de C2 (36) a C7 (96)
+const NEAR_KEYS = 24; // vista cercana: dos octavas; los botones de octava mueven la ventana
 const LOWEST = 36;
-const HIGHEST_START = 96 - KEYS + 1;
 const SPEEDS = [
   ['wait', 'Esperar'],
   ['0.5', '0.5x'],
@@ -68,8 +68,10 @@ export default function tocar(ctx) {
   player.setNoteLabels(prefs.labels);
   const output = createOutput(ctx.midi, getAudio, { onUnavailable: () => (hint.textContent = 'Conecta el piano para escuchar') });
   const klScheduler = new SongScheduler(output);
-  setKeyCount(KEYS);
-  player.setWindowKeys(KEYS);
+  let keys = prefs.allKeys ? ALL_KEYS : NEAR_KEYS;
+  setKeyCount(keys);
+  player.setWindowKeys(keys);
+  if (keys === ALL_KEYS) player.setWindowStart(LOWEST);
 
   // ---------- pantalla ----------
   const view = mountView(ctx, 'tocar');
@@ -82,6 +84,7 @@ export default function tocar(ctx) {
   const count = el('button', { type: 'button', class: 'chip', 'data-role': 'count' });
   const octaveDown = el('button', { type: 'button', class: 'chip', 'data-role': 'octave-down', 'aria-label': 'Octava más grave' }, '−');
   const octaveUp = el('button', { type: 'button', class: 'chip', 'data-role': 'octave-up', 'aria-label': 'Octava más aguda' }, '+');
+  const keysButton = el('button', { type: 'button', class: 'chip', 'data-role': 'keys' });
   const range = el('span', { class: 'range', 'data-role': 'range' });
   const restart = el('button', { type: 'button', class: 'chip', 'data-role': 'restart' }, 'Reiniciar');
   const play = el('button', { type: 'button', class: 'play', 'data-role': 'play', 'aria-label': 'Tocar' }, '▶');
@@ -99,6 +102,7 @@ export default function tocar(ctx) {
       labels,
       viewButton,
       count,
+      keysButton,
       el('div', { class: 'octave' }, octaveDown, range, octaveUp),
       restart,
     ),
@@ -127,7 +131,9 @@ export default function tocar(ctx) {
     count.textContent = prefs.countIn ? 'Cuenta: sí' : 'Cuenta: no';
     count.setAttribute('aria-pressed', String(prefs.countIn));
     listen.textContent = watching ? 'Detener' : 'Escuchar';
-    range.textContent = `${noteName(player.windowStart)}–${noteName(player.windowStart + KEYS - 1)}`;
+    keysButton.textContent = keys === ALL_KEYS ? 'Teclas: 61' : 'Teclas: 24';
+    octaveDown.hidden = octaveUp.hidden = keys === ALL_KEYS;
+    range.textContent = `${noteName(player.windowStart)}–${noteName(player.windowStart + keys - 1)}`;
   }
 
   function stopWatching() {
@@ -207,10 +213,20 @@ export default function tocar(ctx) {
     syncControls();
   });
   const shift = (octaves) => {
-    const start = Math.max(LOWEST, Math.min(HIGHEST_START, player.windowStart + octaves * 12));
+    const start = Math.max(LOWEST, Math.min(96 - keys + 1, player.windowStart + octaves * 12));
     player.setWindowStart(start);
     syncControls();
   };
+  keysButton.addEventListener('click', () => {
+    const wasPlaying = player.active;
+    keys = keys === ALL_KEYS ? NEAR_KEYS : ALL_KEYS;
+    savePrefs({ allKeys: keys === ALL_KEYS });
+    setKeyCount(keys);
+    player.setWindowKeys(keys);
+    if (keys === ALL_KEYS) player.setWindowStart(LOWEST);
+    if (wasPlaying && !player.active) player.play();
+    syncControls();
+  });
   octaveDown.addEventListener('click', () => shift(-1));
   octaveUp.addEventListener('click', () => shift(1));
   restart.addEventListener('click', () => {

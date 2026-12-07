@@ -194,7 +194,7 @@ function keyTones() {
 keyTones()
 
 /* --------------------------------------------------------- keyboard layout */
-const MAX_KEYS = 49
+const MAX_KEYS = 61
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false]
 // Black-key centre offset from the white-key boundary it sits on, in white-key widths (real piano spacing).
 const BLACK_SHIFT = [0, -0.08, 0, 0.08, 0, 0, -0.1, 0, 0, 0, 0.1, 0]
@@ -1750,7 +1750,7 @@ function drawHud(ctx, s, wall) {
   if (s.waiting) {
     const pulse = 0.5 + 0.5 * Math.sin(wall * Math.PI * 2 * 1.3)
     ctx.font = `600 13px ${FONT}`
-    const text = 'Your turn — play the glowing keys'
+    const text = 'Tu turno — toca las teclas que brillan'
     const tw = ctx.measureText(text).width
     const pw = tw + 44, ph = 30, x = W / 2 - pw / 2, y = 14
     ctx.fillStyle = rgba(PAL.ink, 0.86)

@@ -6,7 +6,7 @@ export const DEFAULT_STATE = {
   theme: 'dark',
   stars: 0,
   stopsDone: [],
-  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15, fallMode: 'wait', tocar: { speed: 'wait', labels: 'fingers', view: 'CASCADE', countIn: true } },
+  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15, fallMode: 'wait', tocar: { speed: 'wait', labels: 'fingers', view: 'CASCADE', countIn: true, allKeys: true } },
   minutesToday: { date: '', minutes: 0 },
   restShownOn: '',
 };
@@ -33,6 +33,7 @@ function sanitize(raw) {
   if (['off', 'names', 'fingers'].includes(t.labels)) out.settings.tocar.labels = t.labels;
   if (['CASCADE', 'RAINBOW', 'COLORNOTE', 'CLASSIC'].includes(t.view)) out.settings.tocar.view = t.view;
   if (typeof t.countIn === 'boolean') out.settings.tocar.countIn = t.countIn;
+  if (typeof t.allKeys === 'boolean') out.settings.tocar.allKeys = t.allKeys;
   const m = raw.minutesToday;
   if (isPlainObject(m) && typeof m.date === 'string' && Number.isFinite(m.minutes) && m.minutes >= 0) out.minutesToday = { date: m.date, minutes: m.minutes };
   if (typeof raw.restShownOn === 'string') out.restShownOn = raw.restShownOn;
