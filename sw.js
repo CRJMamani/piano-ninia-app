@@ -1,5 +1,5 @@
 // Sube la versión de CACHE_NAME cada vez que cambie un archivo.
-const CACHE_NAME = 'piano-fase1-v4';
+const CACHE_NAME = 'piano-fase1-v5';
 
 const APP_FILES = [
   './',

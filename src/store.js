@@ -6,7 +6,7 @@ export const DEFAULT_STATE = {
   theme: 'dark',
   stars: 0,
   stopsDone: [],
-  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15 },
+  settings: { ops: ['add', 'sub'], max: 20, dailyMinutes: 15, fallMode: 'wait' },
   minutesToday: { date: '', minutes: 0 },
   restShownOn: '',
 };
@@ -27,6 +27,7 @@ function sanitize(raw) {
   if (Array.isArray(s.ops) && s.ops.length > 0 && s.ops.every((op) => op === 'add' || op === 'sub')) out.settings.ops = [...new Set(s.ops)];
   if ([10, 20, 30].includes(s.max)) out.settings.max = s.max;
   if (Number.isInteger(s.dailyMinutes) && s.dailyMinutes > 0 && s.dailyMinutes <= 240) out.settings.dailyMinutes = s.dailyMinutes;
+  if (s.fallMode === 'wait' || s.fallMode === 'flow') out.settings.fallMode = s.fallMode;
   const m = raw.minutesToday;
   if (isPlainObject(m) && typeof m.date === 'string' && Number.isFinite(m.minutes) && m.minutes >= 0) out.minutesToday = { date: m.date, minutes: m.minutes };
   if (typeof raw.restShownOn === 'string') out.restShownOn = raw.restShownOn;
