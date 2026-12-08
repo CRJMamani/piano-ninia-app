@@ -112,8 +112,7 @@ export default function tocar(ctx) {
       restart,
       fullButton,
     ),
-    canvas,
-    streakBadge,
+    el('div', { class: 'stage-wrap' }, canvas, streakBadge), // la racha va sobre el escenario
     hint,
     el('div', { class: 'bottombar' }, play, time, scrub),
   );
