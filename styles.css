@@ -138,7 +138,7 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
 .key.black { height: 62%; background: var(--black-key); border-radius: 0 0 3px 3px; z-index: 2; }
 .key.target { box-shadow: inset 0 0 0 3px var(--acc); background: color-mix(in srgb, var(--acc) 35%, var(--white-key)); }
 .key.black.target { background: color-mix(in srgb, var(--acc) 55%, var(--black-key)); }
-.key.down { background: var(--down); }
+.key.down, .key.black.down { background: var(--down); transform: translateY(5px); box-shadow: 0 0 18px 6px var(--down), inset 0 -10px 0 rgba(0, 0, 0, 0.25); z-index: 3; }
 .key[data-label]::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 700 16px Sora, sans-serif; color: #12172B; pointer-events: none; }
 .key.black[data-label]::after { color: #F3F5FB; }
 
@@ -185,7 +185,7 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
 .tocar .segment .chip[aria-pressed='true'] { background: var(--acc); }
 .tocar .octave { display: flex; align-items: center; gap: 6px; }
 .tocar .range { min-width: 74px; text-align: center; font-size: 13px; opacity: 0.8; }
-.tocar .stage { flex: 1; min-height: 280px; width: 100%; border-radius: 16px; background: var(--stage-bottom); touch-action: none; }
+.tocar .stage { flex: 1; padding: 0; min-height: 280px; width: 100%; border-radius: 16px; background: var(--stage-bottom); touch-action: none; }
 .tocar .bottombar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line); }
 .tocar .play { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--acc); color: var(--on-acc); font-size: 20px; font-weight: 800; }
 .tocar .time { font-variant-numeric: tabular-nums; min-width: 92px; }
@@ -205,3 +205,36 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
 .parts { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; text-align: left; max-width: 640px; padding: 16px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line); }
 .part { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .part input { width: 22px; height: 22px; }
+
+/* Tablet de 10 pulgadas en horizontal (y pantallas grandes): letra, botones y teclado más grandes. */
+@media (min-width: 900px) and (min-height: 520px) {
+  .brand { font-size: 26px; }
+  .bar { padding: 12px 20px; }
+  .bar .chip { font-size: 18px; padding: 10px 18px; }
+  .icon-btn { width: 56px; height: 56px; font-size: 26px; }
+  .screen { max-width: 1500px; gap: 14px; }
+  .title { font-size: 40px; }
+  .hint { font-size: 19px; }
+  .btn { font-size: 22px; min-height: 64px; padding: 18px 30px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card { min-height: 190px; padding: 28px 18px; }
+  .card strong { font-size: 26px; }
+  .icon { width: 64px; height: 64px; }
+  .big-note { font-size: clamp(72px, 12vh, 112px); }
+  .big-sum { font-size: clamp(80px, 13vh, 120px); }
+  .progress { font-size: 22px; }
+  .feedback { font-size: 28px; min-height: 40px; }
+  .piano { height: clamp(180px, 29vh, 320px); }
+  .key[data-label]::after { font-size: 20px; }
+  .part { font-size: 20px; min-height: 52px; }
+  .tocar .song-title { font-size: 28px; }
+  .tocar .chip { min-height: 56px; padding: 0 18px; font-size: 19px; }
+  .tocar .segment .chip { min-height: 48px; }
+  .tocar .range, .tocar .time { font-size: 19px; }
+  .tocar .play { width: 68px; height: 68px; font-size: 28px; }
+  .tocar .streak { font-size: 32px; }
+  .tocar .streak .cheer { font-size: 48px; }
+  .finger { width: 60px; height: 100px; font-size: 24px; border-radius: 30px 30px 14px 14px; }
+}
+.tocar .feedback { min-height: 0; }
+.tocar .feedback:empty { display: none; }

@@ -215,7 +215,7 @@ const M = {
   cheek: 0.24,            // case beyond the outer keys
   keyGap: 0.022,          // dark gap at each side of a white key
   corner: 0.12,           // white key front corner radius
-  dip: 0.1,               // how far a played key's front goes down
+  dip: 0.2,               // how far a played key's front goes down
   barWhite: 0.68,         // note bar width in a white key's lane...
   barBlack: 0.44,         // ...and in a black key's
   noteH: 0.14             // note bar thickness
@@ -248,6 +248,15 @@ const Y3 = (d, z) => P.yV + (P.k / (P.k + d)) * (P.a - z * P.w0 * P.hz)
 const GEO = { kbTop: 0, kbH: 0, keyW: 0, keyCount: 0, frontY: 0, keys, keyX: (i) => (keys[i] ? keys[i].x : -1), keyAt }
 
 // How many keys the keyboard on screen has. The next frame lays it out again.
+// La tecla que se está pulsando se pinta de un verde fuerte, distinto del color de la pista.
+const PRESSED = '#12E3A6'
+const PRESSED_BLACK = '#0FC08C'
+export function keyState({ black, act, next, held, white, blackFill }) {
+  if (held) return { fill: black ? PRESSED_BLACK : PRESSED, lit: 1, down: 1 }
+  if (act) return { fill: act, lit: 1, down: 1 }
+  return { fill: next || (black ? blackFill : white), lit: 0, down: 0 }
+}
+
 export function setKeyCount(n) {
   if (n === keys.length) return
   keys.length = 0
@@ -300,7 +309,7 @@ function layout(ctx, W, H, ws, flat, dpr) {
   }
   G.span = wx + (IS_BLACK[pcOf(ws + keys.length - 1)] ? 0.5 : 0)
   G.nWhite = nWhite
-  G.kbH = Math.round(Math.min(Math.max(110, H * 0.225), H * 0.5))
+  G.kbH = Math.round(Math.min(Math.max(170, H * 0.42), H * 0.5))
   G.kbTop = H - G.kbH
   if (flat) layoutFlat(ctx, W, H)
   else layout3D(ctx, W, H)
@@ -802,10 +811,11 @@ function keyStates(freeplay, scaleSet, root) {
       else c = k.black ? PAL.black : PAL.whiteOff
     }
     if (freeplay && kHeld[i]) { c = playgroundColor(k.pc); lit = 1; down = 1 }
-    else if (kAct[i]) { c = k.black ? tone(kAct[i]).blackKey : kAct[i]; lit = 1; down = 1 }
     else {
-      if (kNext[i]) c = k.black ? tone(kNext[i]).nextB : tone(kNext[i]).nextW
-      if (kHeld[i]) { c = mix(c, PAL.accentHi, k.black ? 0.3 : 0.24); down = 1 }
+      const act = kAct[i] ? (k.black ? tone(kAct[i]).blackKey : kAct[i]) : null
+      const next = kNext[i] ? (k.black ? tone(kNext[i]).nextB : tone(kNext[i]).nextW) : null
+      const st = keyState({ black: k.black, act, next, held: !!kHeld[i], white: c, blackFill: c })
+      c = st.fill; lit = st.lit; down = st.down
     }
     kFill[i] = c
     kLit[i] = lit
