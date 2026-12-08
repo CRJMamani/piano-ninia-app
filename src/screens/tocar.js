@@ -89,6 +89,7 @@ export default function tocar(ctx) {
   const octaveDown = el('button', { type: 'button', class: 'chip', 'data-role': 'octave-down', 'aria-label': 'Octava más grave' }, '−');
   const octaveUp = el('button', { type: 'button', class: 'chip', 'data-role': 'octave-up', 'aria-label': 'Octava más aguda' }, '+');
   const keysButton = el('button', { type: 'button', class: 'chip', 'data-role': 'keys' });
+  const fullButton = el('button', { type: 'button', class: 'chip', 'data-role': 'full' }, '⛶ Pantalla completa');
   const range = el('span', { class: 'range', 'data-role': 'range' });
   const restart = el('button', { type: 'button', class: 'chip', 'data-role': 'restart' }, 'Reiniciar');
   const play = el('button', { type: 'button', class: 'play', 'data-role': 'play', 'aria-label': 'Tocar' }, '▶');
@@ -109,6 +110,7 @@ export default function tocar(ctx) {
       keysButton,
       el('div', { class: 'octave' }, octaveDown, range, octaveUp),
       restart,
+      fullButton,
     ),
     canvas,
     streakBadge,
@@ -251,6 +253,22 @@ export default function tocar(ctx) {
     if (wasPlaying && !player.active) player.play();
     syncControls();
   });
+  // Pantalla completa: oculta la barra de la app y, si el navegador deja, también la suya.
+  const setFull = (on) => {
+    document.body.classList.toggle('full', on);
+    fullButton.textContent = on ? '✕ Salir' : '⛶ Pantalla completa';
+  };
+  const onFullscreenChange = () => setFull(!!document.fullscreenElement);
+  const leaveFull = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {});
+    setFull(false);
+  };
+  fullButton.addEventListener('click', () => {
+    if (document.body.classList.contains('full')) return leaveFull();
+    setFull(true);
+    document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+  });
+  document.addEventListener('fullscreenchange', onFullscreenChange);
   octaveDown.addEventListener('click', () => shift(-1));
   octaveUp.addEventListener('click', () => shift(1));
   restart.addEventListener('click', () => {
@@ -367,6 +385,8 @@ export default function tocar(ctx) {
       player.pause();
       offPress();
       offRelease();
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      leaveFull();
       ctx.piano?.clearMarks?.();
     },
   };

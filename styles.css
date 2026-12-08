@@ -238,3 +238,8 @@ select, input[type='number'] { background: var(--surf); color: var(--ink); borde
 }
 .tocar .feedback { min-height: 0; }
 .tocar .feedback:empty { display: none; }
+
+/* Pantalla completa al tocar: sin barra de la app, el escenario ocupa todo. */
+body.full .bar { display: none; }
+body.full main.stage { padding: 8px; }
+body.full .screen.tocar { max-width: none; gap: 6px; }
